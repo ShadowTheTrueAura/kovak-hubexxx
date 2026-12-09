@@ -1,10 +1,6 @@
--- Kovak HUB v18 - Utils
--- Base compartilhada. Contém services, config, classes, key system,
--- helpers matemáticos, helpers de personagem, input, notificação,
--- logging, anim hooks, config persistence, waypoints, anti-void,
--- sistema de mensagens (TIER + SUKUNA), cooldowns, priority, predição,
--- raycast, som, partículas, highlight, UI helpers, teleporte seguro,
--- waitForCharacter, contadores, filas, eventos, debug.
+-- Kovak HUB v19 - Utils
+-- Base compartilhada. Adicionado: SIMULATED_CLASS + getUIClass + canUseUI
+-- para o sistema de Class Preview do EXECUTOR.
 
 local K = {}
 
@@ -29,6 +25,8 @@ K.Services = {
     TextChatService = game:GetService("TextChatService"),
 }
 K.LocalPlayer = K.Services.Players.LocalPlayer
+
+K.BASE_URL = "https://raw.githubusercontent.com/ShadowTheTrueAura/kovak-hub/main/"
 
 -- ==================== CONFIG ====================
 K.CFG = {
@@ -86,6 +84,7 @@ K.ClassColors = {
     EXECUTOR = Color3.fromRGB(0, 255, 200),
 }
 K.KEY_CLASS = nil
+K.SIMULATED_CLASS = nil   -- APENAS para Class Preview do EXECUTOR (não afeta permissões reais)
 K.CLASS_KEYS = {
     ["Luffy777"] = "EXECUTOR",
     ["Luffy123"] = "ADMIN",
@@ -94,13 +93,45 @@ K.CLASS_KEYS = {
 }
 K.KEY_FILE = "KovakHUB_Key.txt"
 K.CONFIG_FILE = "KovakHUB_Config.json"
+K.SIMULATE_FILE = "KovakHUB_Simulate.txt"
 
+-- permissão REAL (usada por troll, executor, etc.)
 function K.canUse(required)
     return (K.ClassOrder[K.KEY_CLASS] or 0) >= (K.ClassOrder[required] or 99)
 end
 
+-- classe atual para exibição na UI (respeita simulação)
+function K.getUIClass()
+    return K.SIMULATED_CLASS or K.KEY_CLASS
+end
+
+-- gating da UI (usado pelos toggles/sections da ui.lua)
+function K.canUseUI(required)
+    return (K.ClassOrder[K.getUIClass()] or 0) >= (K.ClassOrder[required] or 99)
+end
+
 function K.getClassColor()
-    return K.ClassColors[K.KEY_CLASS] or Color3.fromRGB(80, 220, 255)
+    return K.ClassColors[K.getUIClass()] or Color3.fromRGB(80, 220, 255)
+end
+
+-- Carrega simulação salva (se houver)
+pcall(function()
+    if readfile and isfile and isfile(K.SIMULATE_FILE) then
+        local s = readfile(K.SIMULATE_FILE)
+        if s == "NONE" or s == "" then
+            K.SIMULATED_CLASS = nil
+        elseif K.ClassOrder[s] then
+            K.SIMULATED_CLASS = s
+        end
+    end
+end)
+
+function K.saveSimulated()
+    pcall(function()
+        if writefile then
+            writefile(K.SIMULATE_FILE, K.SIMULATED_CLASS or "NONE")
+        end
+    end)
 end
 
 -- ==================== HELPERS MATEMÁTICOS ====================
@@ -137,10 +168,6 @@ function K.rotateVector(v, angle)
     local c, s = math.cos(r), math.sin(r)
     return Vector3.new(v.X * c - v.Z * s, v.Y, v.X * s + v.Z * c)
 end
-
-function K.vectorToCFrame(v) return CFrame.new(v) end
-function K.cframeToVector(cf) return cf.Position end
-function K.lookAt(from, to) return CFrame.new(from, to) end
 
 -- ==================== HELPERS DE PERSONAGEM ====================
 function K.getRoot(char)
@@ -384,7 +411,7 @@ function K.enableVoid()
     end)
 end
 
--- ==================== MESSAGE SYSTEM (TIER + SUKUNA) ====================
+-- ==================== MESSAGE SYSTEM ====================
 K.DETECTED_TIERS = {}
 K.EVENTS = {}
 
@@ -407,7 +434,7 @@ end
 
 function K.broadcastMessage(payload)
     local senderName = K.LocalPlayer.Name
-    local msg = "KOVAK_V18:" .. payload .. ":" .. senderName
+    local msg = "KOVAK_V19:" .. payload .. ":" .. senderName
 
     local remote = K.getDashRemote()
     if remote then
@@ -428,7 +455,7 @@ end
 
 function K.parseMessage(msg)
     if type(msg) ~= "string" then return end
-    local kind, data, sender = msg:match("^KOVAK_V18:(%w+):(.+):([%w_]+)$")
+    local kind, data, sender = msg:match("^KOVAK_V1[89]:(%w+):(.+):([%w_]+)$")
     if not kind then return end
     if sender == K.LocalPlayer.Name then return end
 
