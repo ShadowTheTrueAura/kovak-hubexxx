@@ -1,4 +1,4 @@
--- Kovak HUB v18 - UI (WindUI + KeyValidator)
+-- Kovak HUB v19 - UI (WindUI + KeyValidator + Class Preview)
 
 local K = shared.Kovak
 if not K then return {} end
@@ -8,12 +8,7 @@ local uiOk, WindUI = pcall(function()
     local build = loadstring(src)
     return build and build()
 end)
-if uiOk then
-    WindUI = WindUI
-else
-    WindUI = nil
-end
-if not WindUI then
+if not uiOk then
     K.notify("Kovak HUB", "Falha ao carregar UI", 3)
     return {}
 end
@@ -32,33 +27,14 @@ local DISCORD_INVITE = "https://discord.gg/324ZRneWac"
 local function copyText(text, title, successMessage)
     local clipboard = setclipboard or toclipboard
     if not clipboard then
-        WindUI:Notify({
-            Title = title or "Área de transferência indisponível",
-            Content = "Seu executor não oferece suporte para copiar texto.",
-            Duration = 4,
-            Icon = "x",
-        })
+        WindUI:Notify({Title = "Sem suporte a clipboard", Content = "Seu executor não oferece suporte para copiar.", Duration = 4, Icon = "x"})
         return false
     end
-
-    local ok, err = pcall(clipboard, text)
-    if not ok then
-        WindUI:Notify({
-            Title = "Não foi possível copiar",
-            Content = tostring(err),
-            Duration = 4,
-            Icon = "x",
-        })
-        return false
+    local ok = pcall(clipboard, text)
+    if ok then
+        WindUI:Notify({Title = title or "Copiado", Content = successMessage or "Texto copiado.", Duration = 3, Icon = "check"})
     end
-
-    WindUI:Notify({
-        Title = title or "Copiado",
-        Content = successMessage or "Texto copiado para a área de transferência.",
-        Duration = 3,
-        Icon = "check",
-    })
-    return true
+    return ok
 end
 
 pcall(function()
@@ -71,7 +47,7 @@ end)
 local Window = WindUI:CreateWindow({
     Title = "Kovak HUB",
     Icon = "crown",
-    Author = "by [K]vk | v18",
+    Author = "by [K]vk | v19",
     Folder = "KovakHUB",
     Size = UDim2.fromOffset(880, 740),
     Theme = "Dark",
@@ -93,39 +69,40 @@ local Window = WindUI:CreateWindow({
 
 Window:SetToggleKey(Enum.KeyCode.RightShift)
 
+-- popup de boas vindas
+local popupClass = K.getUIClass() or "FREE"
+local popupContent = "Classe: " .. popupClass .. " | v19 | Aproveite!"
+if K.SIMULATED_CLASS then
+    popupContent = "SIMULANDO: " .. K.SIMULATED_CLASS .. " (real: " .. K.KEY_CLASS .. ")"
+end
 WindUI:Popup({
     Title = "Kovak HUB",
     Icon = "crown",
-    Content = "Classe: " .. (K.KEY_CLASS or "FREE") .. " | v18 | Aproveite!",
+    Content = popupContent,
     Image = "rbxassetid://114892148816182",
     Buttons = {
-        {
-            Title = "Copiar Discord",
-            Icon = "copy",
-            Variant = "Primary",
-            Callback = function()
-                copyText(DISCORD_INVITE, "Discord", "Convite copiado!")
-            end,
-        },
+        {Title = "Copiar Discord", Icon = "copy", Variant = "Primary", Callback = function() copyText(DISCORD_INVITE, "Discord", "Convite copiado!") end},
         {Title = "Fechar", Variant = "Secondary", Callback = function() end},
     },
 })
 
+-- ==================== HUD ====================
 local hud = Instance.new("ScreenGui")
 hud.Name = "KovakHUD"
 hud.ResetOnSpawn = false hud.IgnoreGuiInset = true
 hud.DisplayOrder = 10 hud.Parent = K.Services.CoreGui
 
 local box = Instance.new("Frame")
-box.Size = UDim2.new(0, 220, 0, 58)
-box.Position = UDim2.new(1, -240, 0, 20)
+box.Size = UDim2.new(0, 240, 0, 58)
+box.Position = UDim2.new(1, -260, 0, 20)
 box.BackgroundColor3 = Color3.fromRGB(12, 12, 20)
 box.BackgroundTransparency = 0.1
 box.BorderSizePixel = 0 box.Parent = hud
 Instance.new("UICorner", box).CornerRadius = UDim.new(0, 14)
 
+local displayClass = K.getUIClass() or "FREE"
 local bs = Instance.new("UIStroke", box)
-bs.Color = K.ClassColors[K.KEY_CLASS] or Color3.fromRGB(80, 220, 255)
+bs.Color = K.ClassColors[displayClass] or Color3.fromRGB(80, 220, 255)
 bs.Thickness = 2 bs.Transparency = 0.1
 K.Services.TweenService:Create(bs, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Transparency = 0.5}):Play()
 
@@ -144,106 +121,129 @@ logo.TextColor3 = Color3.fromRGB(80, 220, 255)
 logo.TextSize = 15 logo.Font = Enum.Font.GothamBold
 logo.TextXAlignment = Enum.TextXAlignment.Left
 
+local badgeText = displayClass
+if K.SIMULATED_CLASS then
+    badgeText = K.KEY_CLASS .. " (sim: " .. K.SIMULATED_CLASS .. ")"
+end
 local badge = Instance.new("TextLabel", box)
 badge.Name = "Badge"
-badge.Size = UDim2.new(0, 110, 0, 18)
+badge.Size = UDim2.new(0, 190, 0, 18)
 badge.Position = UDim2.new(0, 46, 0, 32)
-badge.BackgroundColor3 = K.ClassColors[K.KEY_CLASS] or Color3.fromRGB(80, 220, 255)
+badge.BackgroundColor3 = K.ClassColors[displayClass] or Color3.fromRGB(80, 220, 255)
 badge.BackgroundTransparency = 0.7 badge.BorderSizePixel = 0
-badge.Text = K.KEY_CLASS or "FREE"
-badge.TextColor3 = K.ClassColors[K.KEY_CLASS] or Color3.fromRGB(80, 220, 255)
+badge.Text = badgeText
+badge.TextColor3 = K.ClassColors[displayClass] or Color3.fromRGB(80, 220, 255)
 badge.TextSize = 11 badge.Font = Enum.Font.GothamBold
 Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 5)
 
+-- ==================== ABAS ====================
 local MainTab = Window:Tab({Title = "Principal", Icon = "home"})
 local CombatTab = Window:Tab({Title = "Combate", Icon = "sword"})
 local TechsTab = Window:Tab({Title = "Techs", Icon = "zap"})
 local TrollTab = Window:Tab({Title = "Troll", Icon = "skull"})
 local ExecTab = Window:Tab({Title = "Executor", Icon = "star"})
-local DiscordTab = Window:Tab({Title = "Discord", Icon = "message-circle"})
 
-local DiscordSection = DiscordTab:Section({Title = "Comunidade Kovak", Opened = true})
-DiscordSection:Button({
-    Title = "Copiar convite do Discord",
-    Icon = "copy",
-    Callback = function()
-        copyText(DISCORD_INVITE, "Discord", "Convite copiado! Cole no navegador ou no Discord.")
-    end,
-})
+-- ==================== CLASS PREVIEW TAB ====================
+-- Só aparece para EXECUTOR REAL (não depende da simulação, senão fica impossível desativar)
+if K.KEY_CLASS == "EXECUTOR" then
+    local PreviewTab = Window:Tab({Title = "🎭 Class Preview", Icon = "eye"})
 
-local SupportSection = DiscordTab:Section({Title = "Ajuda e suporte", Opened = true})
-local supportDescription = ""
-SupportSection:Input({
-    Title = "Descreva sua dúvida",
-    Placeholder = "Não inclua senhas, keys ou outros dados privados",
-    Callback = function(value)
-        supportDescription = tostring(value or ""):sub(1, 300)
-    end,
-})
-SupportSection:Button({
-    Title = "Copiar mensagem para suporte",
-    Icon = "message-square",
-    Callback = function()
-        local description = supportDescription
-        if description == "" then
-            description = "Preciso de ajuda com o Kovak HUB."
-        end
-        local message = table.concat({
-            "Olá! Preciso de ajuda com o Kovak HUB.",
-            "Usuário Roblox: " .. K.LocalPlayer.Name,
-            "Classe: " .. (K.KEY_CLASS or "FREE"),
-            "Dúvida: " .. description,
-            "Não compartilhe senhas, keys ou informações privadas.",
-        }, "\n")
-        copyText(message, "Mensagem de suporte")
-    end,
-})
+    local CPSection = PreviewTab:Section({Title = "Simular Classe (só EXECUTOR vê)", Opened = true})
+    CPSection:Paragraph({
+        Title = "Como funciona",
+        Desc = "Escolha uma classe abaixo e clique em Aplicar. A UI vai ser recriada como se você fosse daquela classe. Suas PERMISSÕES REAIS não mudam — você continua EXECUTOR. Use 'Real (EXECUTOR)' para voltar ao normal."
+    })
 
-local SessionSection = DiscordTab:Section({Title = "Status local", Opened = true})
-SessionSection:Button({
-    Title = "Atualizar meu status",
-    Icon = "activity",
-    Callback = function()
-        local fpsOk, fps = pcall(K.getFPS)
-        local ping = K.getPing()
-        local playerCount = #K.Services.Players:GetPlayers()
-        local status = string.format(
-            "%s | Classe %s | %d jogadores nesta sessão | %d ms | %s FPS",
-            K.LocalPlayer.Name,
-            K.KEY_CLASS or "FREE",
-            playerCount,
-            math.floor(ping),
-            fpsOk and tostring(fps) or "N/D"
-        )
-        WindUI:Notify({
-            Title = "Status da sessão",
-            Content = status,
-            Duration = 6,
-            Icon = "activity",
-        })
-    end,
-})
+    local currentChoice = K.SIMULATED_CLASS or "Real (EXECUTOR)"
+    local pendingChoice = currentChoice
 
-local tips = {
-    "Dica: descreva o problema sem enviar senhas ou keys.",
-    "Dica: inclua o que aconteceu e os passos para reproduzir.",
-    "Dica: confira se o convite do Discord foi copiado corretamente.",
-}
-local currentTip = 0
-DiscordSection:Button({
-    Title = "Mostrar dica da comunidade",
-    Icon = "lightbulb",
-    Callback = function()
-        currentTip = currentTip % #tips + 1
-        WindUI:Notify({
-            Title = "Dica " .. currentTip .. "/" .. #tips,
-            Content = tips[currentTip],
-            Duration = 5,
-            Icon = "lightbulb",
-        })
-    end,
-})
+    CPSection:Dropdown({
+        Title = "Ver UI como",
+        Values = {"Real (EXECUTOR)", "FREE", "PREMIUM", "VIP", "ADMIN"},
+        Value = currentChoice,
+        Callback = function(opt)
+            pendingChoice = opt
+        end,
+    })
 
+    CPSection:Button({
+        Title = "Aplicar Preview",
+        Icon = "refresh-cw",
+        Callback = function()
+            if pendingChoice == currentChoice then
+                WindUI:Notify({Title = "Nada mudou", Content = "Escolha uma classe diferente antes de aplicar.", Duration = 3, Icon = "info"})
+                return
+            end
+
+            K.SIMULATED_CLASS = (pendingChoice == "Real (EXECUTOR)") and nil or pendingChoice
+            K.saveSimulated()
+
+            WindUI:Notify({
+                Title = "Aplicando...",
+                Content = "Recriando UI como " .. pendingChoice,
+                Duration = 2,
+                Icon = "refresh-cw"
+            })
+
+            -- Destruir tudo que pertence ao Kovak HUB
+            local parent = K.Services.CoreGui
+            pcall(function() if gethui then parent = gethui() end end)
+            local names = {"KovakHUB", "KovakHUD", "KovakError", "KovakPreview", "WindUI"}
+            for _, name in ipairs(names) do
+                local obj = parent:FindFirstChild(name)
+                if obj then pcall(function() obj:Destroy() end) end
+            end
+            -- varre por prefixo também (segurança)
+            for _, child in ipairs(parent:GetChildren()) do
+                if type(child.Name) == "string" and (child.Name:find("Kovak") or child.Name:find("WindUI")) then
+                    pcall(function() child:Destroy() end)
+                end
+            end
+            -- PlayerGui também
+            local pg = K.LocalPlayer:FindFirstChild("PlayerGui")
+            if pg then
+                for _, child in ipairs(pg:GetChildren()) do
+                    if type(child.Name) == "string" and (child.Name:find("Kovak") or child.Name:find("WindUI")) then
+                        pcall(function() child:Destroy() end)
+                    end
+                end
+            end
+
+            -- Re-executar ui.lua
+            task.spawn(function()
+                task.wait(0.5)
+                local src = game:HttpGet(K.BASE_URL .. "ui.lua")
+                local fn = loadstring(src)
+                if fn then
+                    local mod = fn()
+                    if shared.Kovak and shared.Kovak.modules then
+                        shared.Kovak.modules.ui = mod
+                    end
+                end
+            end)
+        end,
+    })
+
+    CPSection:Button({
+        Title = "Resetar para EXECUTOR real",
+        Icon = "rotate-ccw",
+        Callback = function()
+            K.SIMULATED_CLASS = nil
+            K.saveSimulated()
+            WindUI:Notify({Title = "Resetado", Content = "Reabra o script para voltar ao normal.", Duration = 3, Icon = "check"})
+        end,
+    })
+
+    local InfoSection = PreviewTab:Section({Title = "Estado atual", Opened = true})
+    InfoSection:Paragraph({
+        Title = "Suas informações",
+        Desc = "Classe real: " .. (K.KEY_CLASS or "FREE") ..
+               "\nSimulando: " .. (K.SIMULATED_CLASS or "nenhuma (real)") ..
+               "\nUI mostra como: " .. (K.getUIClass() or "FREE")
+    })
+end
+
+-- ==================== MOVIMENTO ====================
 local MoveSection = MainTab:Section({Title = "Movimento", Opened = true})
 MoveSection:Slider({Title = "Speed", Value = {Min = 0, Max = 1000, Default = 16}, Callback = function(v) K.CFG.Speed = v end})
 MoveSection:Toggle({Title = "Enable Speed", Value = false, Callback = function(v) K.CFG.SpeedOn = v shared.Kovak.modules.movement.applySpeed() end})
@@ -263,6 +263,7 @@ TP:Button({Title = "Cyborg Arms", Icon = "map-pin", Callback = function() shared
 TP:Button({Title = "Mountain Opening", Icon = "map-pin", Callback = function() shared.Kovak.modules.movement.tpSecret("Mountain Opening (North Boundary)") end})
 TP:Button({Title = "Under Map", Icon = "map-pin", Callback = function() shared.Kovak.modules.movement.tpSecret("Under Map (Tunnels)") end})
 
+-- ==================== COMBATE ====================
 local AimSection = CombatTab:Section({Title = "Mira / Matar", Opened = true})
 AimSection:Toggle({Title = "Kill Aura", Value = false, Callback = function(v) K.CFG.KillAura = v if v then shared.Kovak.modules.combat.startKillAura() else shared.Kovak.modules.combat.stopKillAura() end end})
 AimSection:Slider({Title = "Aura Range", Value = {Min = 5, Max = 40, Default = 18}, Callback = function(v) K.CFG.AuraRange = v end})
@@ -274,19 +275,16 @@ DefSection:Toggle({Title = "Auto Parry", Value = false, Callback = function(v) K
 DefSection:Toggle({Title = "Auto Block", Value = false, Callback = function(v) K.CFG.AutoBlock = v if v then shared.Kovak.modules.combat.startAutoBlock() else shared.Kovak.modules.combat.stopAutoBlock() end end})
 DefSection:Toggle({Title = "Auto Counter", Value = false, Callback = function(v) K.CFG.AutoCounter = v if v then shared.Kovak.modules.combat.startAutoCounter() else shared.Kovak.modules.combat.stopAutoCounter() end end})
 DefSection:Toggle({Title = "Auto Evade", Value = false, Callback = function(v) K.CFG.AutoEvade = v if v then shared.Kovak.modules.combat.startAutoEvade() else shared.Kovak.modules.combat.stopAutoEvade() end end})
-DefSection:Toggle({Title = "Instinto Superior (VIP+)", Value = false, Callback = function(v) K.CFG.Instinct = v if v then shared.Kovak.modules.combat.startInstinct() else shared.Kovak.modules.combat.stopInstinct() end end})
 DefSection:Toggle({Title = "Auto Dodge", Value = false, Callback = function(v) K.CFG.AutoDodge = v if v then shared.Kovak.modules.combat.startAutoDodge() else shared.Kovak.modules.combat.stopAutoDodge() end end})
 DefSection:Toggle({Title = "Anti-Counter", Value = false, Callback = function(v) K.CFG.AntiCounter = v if v then shared.Kovak.modules.combat.startAntiCounter() else shared.Kovak.modules.combat.stopAntiCounter() end end})
+
+if K.canUseUI("VIP") then
+    DefSection:Toggle({Title = "Instinto Superior (VIP+)", Value = false, Callback = function(v) K.CFG.Instinct = v if v then shared.Kovak.modules.combat.startInstinct() else shared.Kovak.modules.combat.stopInstinct() end end})
+end
 
 local OffSection = CombatTab:Section({Title = "Ataque", Opened = true})
 OffSection:Button({Title = "Desligar Combate", Icon = "shield-off", Callback = function() shared.Kovak.modules.combat.stopAll() K.notify("Kovak HUB", "Recursos de combate desligados", 2) end})
 OffSection:Toggle({Title = "Auto Combo", Value = false, Callback = function(v) K.CFG.AutoCombo = v if v then shared.Kovak.modules.combat.startAutoCombo() else shared.Kovak.modules.combat.stopAutoCombo() end end})
-OffSection:Toggle({Title = "Hitbox Expander", Value = false, Callback = function(v) K.CFG.Hitbox = v shared.Kovak.modules.combat.toggleHitbox(v) end})
-OffSection:Slider({Title = "Hitbox Size", Value = {Min = 2, Max = 30, Default = 10}, Callback = function(v) K.CFG.HitboxSize = v end})
-OffSection:Toggle({Title = "Underground", Value = false, Callback = function(v) K.CFG.Underground = v if v then shared.Kovak.modules.combat.startUnderground() else shared.Kovak.modules.combat.stopUnderground() end end})
-OffSection:Slider({Title = "Underground Depth", Value = {Min = 5, Max = 20, Default = 8}, Callback = function(v) K.CFG.UndergroundDepth = v end})
-OffSection:Toggle({Title = "Under Enemy", Value = false, Callback = function(v) K.CFG.UnderEnemy = v if v then shared.Kovak.modules.combat.startUnderEnemy() else shared.Kovak.modules.combat.stopUnderEnemy() end end})
-OffSection:Slider({Title = "Under Distance", Value = {Min = 3, Max = 15, Default = 6}, Callback = function(v) K.CFG.UnderDist = v end})
 OffSection:Toggle({Title = "Auto Kill", Value = false, Callback = function(v) K.CFG.AutoKill = v if v then shared.Kovak.modules.combat.startAutoKill() else shared.Kovak.modules.combat.stopAutoKill() end end})
 OffSection:Toggle({Title = "Dash TP", Value = false, Callback = function(v) K.CFG.DashTP = v if v then shared.Kovak.modules.combat.startDashTP() else shared.Kovak.modules.combat.stopDashTP() end end})
 OffSection:Toggle({Title = "Auto Ult", Value = false, Callback = function(v) K.CFG.AutoUlt = v if v then shared.Kovak.modules.combat.startAutoUlt() else shared.Kovak.modules.combat.stopAutoUlt() end end})
@@ -296,24 +294,45 @@ OffSection:Toggle({Title = "M1 Punish", Value = false, Callback = function(v) K.
 OffSection:Toggle({Title = "M1 Hold", Value = false, Callback = function(v) K.CFG.M1Hold = v if v then shared.Kovak.modules.combat.startM1Hold() else shared.Kovak.modules.combat.stopM1Hold() end end})
 OffSection:Toggle({Title = "Auto Rotation", Value = false, Callback = function(v) K.CFG.AutoRotation = v if v then shared.Kovak.modules.combat.startAutoRotation() else shared.Kovak.modules.combat.stopAutoRotation() end end})
 
-local TechsSection = TechsTab:Section({Title = "Técnicas de Dash", Opened = true})
-TechsSection:Button({Title = "Oreo", Icon = "zap", Callback = function() shared.Kovak.modules.techs.Oreo() end})
-TechsSection:Button({Title = "K1NG", Icon = "crown", Callback = function() shared.Kovak.modules.techs.King() end})
-TechsSection:Button({Title = "Supa", Icon = "wind", Callback = function() shared.Kovak.modules.techs.Supa() end})
-TechsSection:Button({Title = "Loop Dash", Icon = "repeat", Callback = function() shared.Kovak.modules.techs.LoopDash() end})
-TechsSection:Button({Title = "Micro Dash", Icon = "wind", Callback = function() shared.Kovak.modules.techs.Micro() end})
-TechsSection:Button({Title = "Backdash Cancel", Icon = "undo", Callback = function() shared.Kovak.modules.techs.Backdash() end})
-TechsSection:Button({Title = "Twisted Dash", Icon = "tornado", Callback = function() shared.Kovak.modules.techs.Twisted() end})
-TechsSection:Button({Title = "Uppercut Dash", Icon = "arrow-up", Callback = function() shared.Kovak.modules.techs.Uppercut() end})
-TechsSection:Button({Title = "Kiba Tech", Icon = "flame", Callback = function() shared.Kovak.modules.techs.Kiba() end})
-TechsSection:Button({Title = "Humbled Tech", Icon = "fist", Callback = function() shared.Kovak.modules.techs.Humbled() end})
-TechsSection:Button({Title = "Instant Lee", Icon = "zap", Callback = function() shared.Kovak.modules.techs.InstantLee() end})
-TechsSection:Button({Title = "Instant Lethal", Icon = "skull", Callback = function() shared.Kovak.modules.techs.InstantLethal() end})
-TechsSection:Button({Title = "Shift Lock Loop", Icon = "lock", Callback = function() shared.Kovak.modules.techs.ShiftLockLoop() end})
-TechsSection:Button({Title = "True M1 Reset", Icon = "refresh-cw", Callback = function() shared.Kovak.modules.techs.TrueM1Reset() end})
+-- gating PREMIUM do ataque
+if K.canUseUI("PREMIUM") then
+    OffSection:Toggle({Title = "Hitbox Expander (PREMIUM+)", Value = false, Callback = function(v) K.CFG.Hitbox = v shared.Kovak.modules.combat.toggleHitbox(v) end})
+    OffSection:Slider({Title = "Hitbox Size", Value = {Min = 2, Max = 30, Default = 10}, Callback = function(v) K.CFG.HitboxSize = v end})
+    OffSection:Toggle({Title = "Underground (PREMIUM+)", Value = false, Callback = function(v) K.CFG.Underground = v if v then shared.Kovak.modules.combat.startUnderground() else shared.Kovak.modules.combat.stopUnderground() end end})
+    OffSection:Slider({Title = "Underground Depth", Value = {Min = 5, Max = 20, Default = 8}, Callback = function(v) K.CFG.UndergroundDepth = v end})
+    OffSection:Toggle({Title = "Under Enemy (PREMIUM+)", Value = false, Callback = function(v) K.CFG.UnderEnemy = v if v then shared.Kovak.modules.combat.startUnderEnemy() else shared.Kovak.modules.combat.stopUnderEnemy() end end})
+    OffSection:Slider({Title = "Under Distance", Value = {Min = 3, Max = 15, Default = 6}, Callback = function(v) K.CFG.UnderDist = v end})
+end
 
-if K.canUse("PREMIUM") then
-    local TS = TrollTab:Section({Title = "Controle", Opened = true})
+-- ==================== TECHS (PREMIUM+) ====================
+if K.canUseUI("PREMIUM") then
+    local TechsSection = TechsTab:Section({Title = "Técnicas de Dash (PREMIUM+)", Opened = true})
+    TechsSection:Button({Title = "Oreo", Icon = "zap", Callback = function() shared.Kovak.modules.techs.Oreo() end})
+    TechsSection:Button({Title = "K1NG", Icon = "crown", Callback = function() shared.Kovak.modules.techs.King() end})
+    TechsSection:Button({Title = "Supa", Icon = "wind", Callback = function() shared.Kovak.modules.techs.Supa() end})
+    TechsSection:Button({Title = "Loop Dash", Icon = "repeat", Callback = function() shared.Kovak.modules.techs.LoopDash() end})
+    TechsSection:Button({Title = "Micro Dash", Icon = "wind", Callback = function() shared.Kovak.modules.techs.Micro() end})
+    TechsSection:Button({Title = "Backdash Cancel", Icon = "undo", Callback = function() shared.Kovak.modules.techs.Backdash() end})
+    TechsSection:Button({Title = "Twisted Dash", Icon = "tornado", Callback = function() shared.Kovak.modules.techs.Twisted() end})
+    TechsSection:Button({Title = "Uppercut Dash", Icon = "arrow-up", Callback = function() shared.Kovak.modules.techs.Uppercut() end})
+    TechsSection:Button({Title = "Kiba Tech", Icon = "flame", Callback = function() shared.Kovak.modules.techs.Kiba() end})
+    TechsSection:Button({Title = "Humbled Tech", Icon = "fist", Callback = function() shared.Kovak.modules.techs.Humbled() end})
+    TechsSection:Button({Title = "Instant Lee", Icon = "zap", Callback = function() shared.Kovak.modules.techs.InstantLee() end})
+    TechsSection:Button({Title = "Instant Lethal", Icon = "skull", Callback = function() shared.Kovak.modules.techs.InstantLethal() end})
+    TechsSection:Button({Title = "Shift Lock Loop", Icon = "lock", Callback = function() shared.Kovak.modules.techs.ShiftLockLoop() end})
+    TechsSection:Button({Title = "True M1 Reset", Icon = "refresh-cw", Callback = function() shared.Kovak.modules.techs.TrueM1Reset() end})
+else
+    local TechsLocked = TechsTab:Section({Title = "🔒 Techs bloqueadas", Opened = true})
+    TechsLocked:Paragraph({
+        Title = "Disponível apenas em PREMIUM+",
+        Desc = "As 14 técnicas de dash são exclusivas da classe PREMIUM e superiores. Entre no Discord para desbloquear: " .. DISCORD_INVITE
+    })
+    TechsLocked:Button({Title = "Copiar Discord", Icon = "copy", Callback = function() copyText(DISCORD_INVITE, "Discord", "Copiado!") end})
+end
+
+-- ==================== TROLL ====================
+if K.canUseUI("PREMIUM") then
+    local TS = TrollTab:Section({Title = "Controle (PREMIUM+)", Opened = true})
     local tgt
     TS:Input({Title = "Alvo", Placeholder = "Nome", Callback = function(txt) tgt = txt end})
     local function getT() return K.Services.Players:FindFirstChild(tgt) end
@@ -326,40 +345,49 @@ if K.canUse("PREMIUM") then
     TS:Button({Title = "Fling", Icon = "arrow-up", Callback = function() local p = getT() if p then shared.Kovak.modules.troll.flingPlayer(p) end end})
 end
 
-if K.canUse("ADMIN") then
-    local AS = TrollTab:Section({Title = "Admin", Opened = true})
+if K.canUseUI("ADMIN") then
+    local AS = TrollTab:Section({Title = "Admin (ADMIN+)", Opened = true})
     local at
     AS:Input({Title = "Alvo", Placeholder = "Nome", Callback = function(txt) at = txt end})
     AS:Button({Title = "Orbit", Icon = "rotate-cw", Callback = function() local p = K.Services.Players:FindFirstChild(at) if p then shared.Kovak.modules.troll.orbitPlayer(p) end end})
     AS:Button({Title = "Trashcan", Icon = "trash-2", Callback = function() local p = K.Services.Players:FindFirstChild(at) if p then shared.Kovak.modules.troll.trashcanPlayer(p) end end})
+    AS:Button({Title = "Rainbow", Icon = "palette", Callback = function() local p = K.Services.Players:FindFirstChild(at) if p then shared.Kovak.modules.troll.rainbowPlayer(p) end end})
 end
 
-if K.canUse("EXECUTOR") then
-    local ES = ExecTab:Section({Title = "Poderes Divinos", Opened = true})
+if not K.canUseUI("PREMIUM") then
+    local LockedSection = TrollTab:Section({Title = "🔒 Troll bloqueado", Opened = true})
+    LockedSection:Paragraph({
+        Title = "Disponível apenas em PREMIUM+",
+        Desc = "Todas as funções de troll são exclusivas da classe PREMIUM e superiores. Entre no Discord para desbloquear: " .. DISCORD_INVITE
+    })
+    LockedSection:Button({Title = "Copiar Discord", Icon = "copy", Callback = function() copyText(DISCORD_INVITE, "Discord", "Copiado!") end})
+end
+
+-- ==================== EXECUTOR ====================
+if K.canUseUI("EXECUTOR") then
+    local ES = ExecTab:Section({Title = "Poderes Divinos (EXECUTOR)", Opened = true})
     ES:Button({Title = "Animações Divinas", Icon = "sparkles", Callback = function() shared.Kovak.modules.executor.startExecutorAnims() end})
     ES:Button({Title = "Invisibilidade Real", Icon = "eye-off", Callback = function() shared.Kovak.modules.executor.startRealInvis(true) end})
     ES:Button({Title = "Instinto Permanente", Icon = "shield", Callback = function() shared.Kovak.modules.executor.enablePermanentInstinct() end})
-
     ES:Toggle({
         Title = "Cortes do Sukuna (M1)",
         Value = false,
         Callback = function(v)
             K.CFG.SukunaM1 = v
-            if v then
-                shared.Kovak.modules.sukuna.startBroadcast()
-            else
-                shared.Kovak.modules.sukuna.stopBroadcast()
-            end
+            if v then shared.Kovak.modules.sukuna.startBroadcast() else shared.Kovak.modules.sukuna.stopBroadcast() end
         end
     })
-
-    local et
-    ES:Input({Title = "Alvo", Placeholder = "Nome", Callback = function(txt) et = txt end})
-    ES:Button({Title = "Rainbow", Icon = "palette", Callback = function() local p = K.Services.Players:FindFirstChild(et) if p then shared.Kovak.modules.troll.rainbowPlayer(p) end end})
+else
+    local LockedExec = ExecTab:Section({Title = "🔒 Executor bloqueado", Opened = true})
+    LockedExec:Paragraph({
+        Title = "Disponível apenas em EXECUTOR",
+        Desc = "Animações divinas, invisibilidade real, instinto permanente e cortes do Sukuna são exclusivos da classe EXECUTOR. Entre no Discord para desbloquear: " .. DISCORD_INVITE
+    })
+    LockedExec:Button({Title = "Copiar Discord", Icon = "copy", Callback = function() copyText(DISCORD_INVITE, "Discord", "Copiado!") end})
 end
 
 -- ==================== PREVIEW PARA FREE ====================
-if not K.KEY_CLASS or K.KEY_CLASS == "FREE" then
+if (K.getUIClass() or "FREE") == "FREE" then
     local PreviewMod = shared.Kovak.modules.preview
     if PreviewMod and PreviewMod.createPreviewTab then
         pcall(function()
@@ -368,4 +396,4 @@ if not K.KEY_CLASS or K.KEY_CLASS == "FREE" then
     end
 end
 
-K.notify("Kovak HUB", "UI carregada | " .. (K.KEY_CLASS or "FREE"), 5)
+K.notify("Kovak HUB", "UI carregada | " .. (K.getUIClass() or "FREE"), 5)
